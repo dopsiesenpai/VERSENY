@@ -41,7 +41,7 @@ sealed partial class ReadmeEditor : Editor
             return;
 
         var commandLineArgs = Environment.GetCommandLineArgs();
-        if (commandLineArgs.Contains("-automated"))
+        if (commandLineArgs.Contains("-automated") || commandLineArgs.Contains("--virtual-project-clone"))
             return;
 
         if (EditorUserSettings.GetConfigValue(k_ShowedSceneTemplateDialogConfigName) == "1")

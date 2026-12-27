@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 [DefaultExecutionOrder(500)]
 public sealed class PineMoon : MonoBehaviour
@@ -10,9 +11,12 @@ public sealed class PineMoon : MonoBehaviour
     // Preserve the pool when Unity reloads scripts during a race.
     [SerializeField, HideInInspector] private Transform[] trees = new Transform[50];
     private int previous = -1;
+    private Camera view;
 
     private void OnEnable()
     {
+        view = GetComponent<Camera>();
+        RenderPipelineManager.beginCameraRendering += DrawMovingPines;
         var sky = RenderSettings.skybox;
         if (moon && sky && sky.HasProperty("_RidgeMoonDirection"))
         {
@@ -20,6 +24,8 @@ public sealed class PineMoon : MonoBehaviour
             moon.transform.rotation = Quaternion.LookRotation(-direction);
         }
     }
+
+    private void OnDisable() => RenderPipelineManager.beginCameraRendering -= DrawMovingPines;
 
     private void Start()
     {
@@ -44,21 +50,26 @@ public sealed class PineMoon : MonoBehaviour
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
     }
 
-    private void DrawMovingPines()
+    private void DrawMovingPines(ScriptableRenderContext context, Camera camera)
     {
-        var blur = RidgeAirflow.TreePass(GetComponent<Camera>());
-        if (!blur) return;
+        if (camera != view) return;
+        var blur = RidgeAirflow.TreePass(camera);
+        if (!blur && RidgeSnow.Active == null) return;
         int count = 0;
         foreach (var tree in trees)
-            if (tree.gameObject.activeSelf) visible[count++] = tree.localToWorldMatrix;
+            if (tree && tree.gameObject.activeSelf) visible[count++] = tree.localToWorldMatrix;
         if (count == 0) return;
         var draw = new UnityEngine.RenderParams(blur) {
-            camera = GetComponent<Camera>(),
+            camera = camera,
             worldBounds = new Bounds(transform.position, Vector3.one * 380),
             shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off
         };
-        Graphics.RenderMeshInstanced(draw, bark, 0, visible, count);
-        Graphics.RenderMeshInstanced(draw, needles, 0, visible, count);
+        if (blur)
+        {
+            Graphics.RenderMeshInstanced(draw, bark, 0, visible, count);
+            Graphics.RenderMeshInstanced(draw, needles, 0, visible, count);
+        }
+        RidgeSnow.Active?.DrawTrees(draw, needles, visible, count);
     }
 
     private readonly Matrix4x4[] visible = new Matrix4x4[50];
@@ -67,7 +78,7 @@ public sealed class PineMoon : MonoBehaviour
     {
         var line = route.Center;
         int sample = route.Nearest(transform.position);
-        if (sample == previous) { DrawMovingPines(); return; }
+        if (sample == previous) return;
         previous = sample;
         for (int i = -22; i < 28; i++)
         {
@@ -88,6 +99,5 @@ public sealed class PineMoon : MonoBehaviour
             tree.SetPositionAndRotation(hit.point - Vector3.up * .36f, Quaternion.Euler(0, index * 137.5f, 0));
             tree.localScale = Vector3.one * (.84f + .58f * seed);
         }
-        DrawMovingPines();
     }
 }

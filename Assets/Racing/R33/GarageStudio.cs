@@ -1,7 +1,9 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 public sealed class GarageStudio : MonoBehaviour
 {
+    static readonly int ReflectionViewProjection = Shader.PropertyToID("_ReflectionViewProjection");
     Transform stage, chassis;
     Camera lens, mirror;
     RenderTexture reflection;
@@ -37,6 +39,7 @@ public sealed class GarageStudio : MonoBehaviour
         lens.nearClipPlane = .04f;
         lens.farClipPlane = 24;
         lens.fieldOfView = 33;
+        lens.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         var deck = Child("Turntable", stage);
         // Only the studio floor uses Ignore Raycast in the studio. Exclude it from its own reflection.
         deck.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
@@ -47,9 +50,13 @@ public sealed class GarageStudio : MonoBehaviour
         mirror.clearFlags = CameraClearFlags.SolidColor;
         mirror.backgroundColor = Color.black;
         mirror.allowMSAA = false;
-        reflection = new RenderTexture(640,240,24,RenderTextureFormat.Default)
+        var mirrorData = mirror.GetUniversalAdditionalCameraData();
+        mirrorData.renderPostProcessing = false;
+        mirrorData.renderShadows = false;
+        reflection = new RenderTexture(640,360,24,RenderTextureFormat.DefaultHDR)
         {
-            name = "Turntable reflection", filterMode = FilterMode.Bilinear,
+            name = "Turntable reflection", filterMode = FilterMode.Trilinear,
+            wrapMode = TextureWrapMode.Clamp,
             useMipMap = true, autoGenerateMips = true
         };
         mirror.targetTexture = reflection;
@@ -187,16 +194,35 @@ public sealed class GarageStudio : MonoBehaviour
 
     void Pose()
     {
-        float height = Screen.height*.665f;
+        float height = Mathf.Max(1, Screen.height*.665f);
         lens.pixelRect = new Rect(0,Screen.height-height,Screen.width,height);
+        lens.aspect = Mathf.Max(1, Screen.width) / height;
         var direction = Quaternion.Euler(-pitch,yaw,0)*Vector3.forward;
         float framing = Mathf.Max(1,1.79f/lens.aspect);
         lens.transform.localPosition = focus + direction*distance*framing;
         lens.transform.LookAt(stage.position+focus);
-        mirror.aspect = lens.aspect;
-        mirror.transform.localPosition = Vector3.Scale(lens.transform.localPosition,new Vector3(1,-1,1));
-        mirror.transform.localRotation = Quaternion.Euler(-lens.transform.localEulerAngles.x,
-            lens.transform.localEulerAngles.y,0);
+        UpdateReflection();
+    }
+
+    void UpdateReflection()
+    {
+        Vector3 normal = stage.up;
+        Vector3 eye = lens.transform.position;
+        Vector3 reflectedEye = eye - 2f * Vector3.Dot(eye - stage.position, normal) * normal;
+        // Keep the mirror camera right-handed and project the floor into its view in the shader.
+        var reflectedRotation = Quaternion.LookRotation(
+            Vector3.Reflect(lens.transform.forward, normal),
+            -Vector3.Reflect(lens.transform.up, normal));
+        mirror.transform.SetPositionAndRotation(reflectedEye, reflectedRotation);
+        mirror.projectionMatrix = lens.projectionMatrix;
+
+        // Clip below-floor geometry, allowing for small tire intersections at the contact patch.
+        Matrix4x4 view = mirror.worldToCameraMatrix;
+        Vector3 clipPoint = view.MultiplyPoint(stage.position - normal * .015f);
+        Vector3 clipNormal = view.MultiplyVector(normal);
+        mirror.projectionMatrix = mirror.CalculateObliqueMatrix(new Vector4(
+            clipNormal.x, clipNormal.y, clipNormal.z, -Vector3.Dot(clipNormal, clipPoint)));
+        floor.SetMatrix(ReflectionViewProjection, GL.GetGPUProjectionMatrix(mirror.projectionMatrix, true) * view);
     }
 
     public void Close()

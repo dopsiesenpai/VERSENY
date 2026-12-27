@@ -13,12 +13,19 @@ Shader "Ridge/StudioFloor"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_Reflection);
             SAMPLER(sampler_Reflection);
-            struct Output { float4 pos:SV_POSITION; float2 p:TEXCOORD0; };
+            float4x4 _ReflectionViewProjection;
+            struct Output
+            {
+                float4 pos : SV_POSITION;
+                float2 p : TEXCOORD0;
+                float4 reflectionClip : TEXCOORD1;
+            };
             Output Vert(float3 position:POSITION)
             {
                 Output o;
                 o.pos=TransformObjectToHClip(position);
                 o.p=position.xy*50;
+                o.reflectionClip=mul(_ReflectionViewProjection,float4(TransformObjectToWorld(position),1));
                 return o;
             }
             float3 Frag(Output i):SV_Target
@@ -38,11 +45,14 @@ Shader "Ridge/StudioFloor"
                 floorColor+=.13*step(.45,ticks)*smoothstep(2.99,3.09,r);
                 float3 outer=base+float3(.012,.009,.015)*exp(-2*abs(r-3.2));
                 float3 surface=lerp(floorColor,outer,smoothstep(3.12,3.14,r));
-                float2 uv=GetNormalizedScreenSpaceUV(i.pos);
+                float2 uv=i.reflectionClip.xy/max(i.reflectionClip.w,0.0001)*.5+.5;
+                #if UNITY_UV_STARTS_AT_TOP
                 uv.y=1-uv.y;
+                #endif
+                float edge=min(min(uv.x,uv.y),min(1-uv.x,1-uv.y));
                 float3 reflection=SAMPLE_TEXTURE2D_LOD(_Reflection,sampler_Reflection,uv,1.45).rgb;
-                surface+=reflection*.19*(1-smoothstep(2.6,3.13,r));
-                return surface+red*(.48*exp(-rimDistance*17)+.85*saturate(1-rimDistance/(w+.012)));
+                surface+=reflection*.24*smoothstep(0,.025,edge)*(1-smoothstep(2.6,3.13,r));
+                return surface+red*(.48*exp(-rimDistance*17)+1.85*saturate(1-rimDistance/(w+.012)));
             }
             ENDHLSL
         }

@@ -1,0 +1,1 @@
+var race=Camera.main.GetComponent<R33Race>(); return (race.car.transform.position,Camera.main.transform.position,Time.time,RenderSettings.skybox.GetVector("_RidgeMoonDirection"),RidgeSnow.Active!=null);

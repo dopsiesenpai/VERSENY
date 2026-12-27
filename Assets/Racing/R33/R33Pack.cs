@@ -156,6 +156,7 @@ public class R33Pack : MonoBehaviour
         }
 
         Vector3 local = rival.transform.InverseTransformPoint(road[aim] + right * lane);
+        target *= Lerp(.74f,1f,Clamp01(rival.ConditionGrip));
         float steering = Clamp(Atan2(local.x, local.z) * Rad2Deg / (30f / (1f + rival.speed * rival.speed * .000164f)), -1, 1);
         rival.AIInput(steering, Clamp((target - speed) * .52f * throttleMultiplier, -1, 1));
         stuck = speed < 1f || local.z < 0 ? stuck + Time.deltaTime : 0f;

@@ -1,0 +1,1 @@
+return UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r=>r.bounds.size.magnitude>700).OrderByDescending(r=>r.bounds.size.magnitude).Take(12).Select(r=>r.name+" "+r.bounds+" "+r.sharedMaterial?.name).ToArray();

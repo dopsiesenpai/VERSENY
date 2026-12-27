@@ -1,36 +1,24 @@
 using UnityEngine;
-using System.Linq;
 public sealed class R33Effects:MonoBehaviour
 {
  R33Drive car;
- ParticleSystem sparks;
- Light flame;
- LineRenderer[] plumes;
- float hitTime;
+ ParticleSystem sparks,powder;
+ float hitTime,fragmentAt;
+ uint resetSeen;
+ ParticleSystem fragments;
  void Start(){
   car=GetComponent<R33Drive>();if(car.ai){enabled=false;return;}
-  gameObject.AddComponent<RidgeAirflow>();
   CreateSparks();
-  var pipe=GetComponentsInChildren<Transform>().FirstOrDefault(x=>x.name=="Exhaust");
-  if(!pipe){enabled=false;return;}
-  var obj=new GameObject("Exhaust glow");obj.transform.SetParent(transform,false);
-  var p=transform.InverseTransformPoint(pipe.position);p.z=-2.44f;obj.transform.localPosition=p;
-  flame=obj.AddComponent<Light>();flame.range=1.55f;flame.color=new Color(.12f,.48f,1);flame.intensity=0;
-  plumes=new LineRenderer[4];
-  for(int i=0;i<4;i++){
-   var plume=plumes[i]=new GameObject("Boost jet").AddComponent<LineRenderer>();plume.transform.SetParent(transform,false);
-   plume.sharedMaterial=car.smokeMat;plume.useWorldSpace=false;plume.positionCount=2;
-   plume.startWidth=i<2?.114f:.069f;plume.endWidth=.002f;
-   plume.startColor=i<2?new Color(.1f,.52f,1,.92f):Color.white;plume.endColor=new Color(.16f,.25f,1,.02f);
-   plume.SetPosition(0,new Vector3(p.x+(i%2==0?.05f:-.05f),.192f,-2.32f));plume.enabled=false;
-  }
 
  }
  void LateUpdate(){
-  if(!flame)return;float pulse=.76f+.24f*Mathf.Sin(Time.time*83);
-  flame.intensity=car.boosting?pulse*3:0;
-  for(int i=0;i<4;i++){var plume=plumes[i];plume.enabled=car.boosting;
-   if(car.boosting)plume.SetPosition(1,plume.GetPosition(0)-Vector3.forward*(i<2?.91f:.52f)*pulse);}
+  if(resetSeen!=car.resetVersion){
+      resetSeen=car.resetVersion;
+      hitTime=fragmentAt=0;
+      if(sparks)sparks.Clear();
+      if(fragments)fragments.Clear();
+      if(powder)powder.Clear();
+  }
  }
  void CreateSparks()
  {
@@ -70,6 +58,22 @@ public sealed class R33Effects:MonoBehaviour
      renderer.lengthScale = 1.45f;
      renderer.minParticleSize = .0016f;
      sparks.Play();
+     powder=Instantiate(sparks,transform);
+     powder.name="Shoulder powder";
+     var snow=powder.colorOverLifetime;snow.enabled=false;
+     var soft=powder.collision;soft.enabled=false;
+     var flakes=powder.GetComponent<ParticleSystemRenderer>();
+     flakes.sharedMaterial=car.smokeMat;flakes.renderMode=ParticleSystemRenderMode.Billboard;
+     powder.Play();
+     fragments=Instantiate(sparks,transform);
+     fragments.name="Guardrail chips";
+     var bits=fragments.main;
+     bits.maxParticles=36;bits.gravityModifier=1.5f;
+     var tint=fragments.colorOverLifetime;tint.enabled=false;
+     var chips=fragments.GetComponent<ParticleSystemRenderer>();
+     chips.renderMode=ParticleSystemRenderMode.Billboard;
+     chips.sharedMaterial=car.smokeMat;
+     fragments.Play();
  }
 
  void OnCollisionEnter(Collision hit) => Scrape(hit,true);
@@ -78,12 +82,26 @@ public sealed class R33Effects:MonoBehaviour
  void Scrape(Collision hit, bool first)
  {
      if (!sparks || hit.contactCount == 0 || Time.time < hitTime) return;
-     if (!hit.collider.name.StartsWith("Continuous guard", System.StringComparison.Ordinal)) return;
+     bool bank=R33Drive.SoftBank(hit.collider,transform.position.y);
+     if (!bank && !hit.collider.name.StartsWith("Continuous guard", System.StringComparison.Ordinal)) return;
      var contact = hit.GetContact(0);
      if (Mathf.Abs(contact.normal.y) > .55f) return;
      var tangent = Vector3.ProjectOnPlane(car.rb.GetPointVelocity(contact.point), contact.normal);
      float slide = tangent.magnitude;
      float strike = first ? Mathf.Abs(Vector3.Dot(hit.relativeVelocity,contact.normal)) : 0;
+     if(first && !bank && strike>7 && Time.time>=fragmentAt){
+         fragmentAt=Time.time+.24f;
+         int chips=Mathf.Clamp(Mathf.RoundToInt(strike*.72f),4,16);
+         for(int k=0;k<chips;k++){
+             var chip=new ParticleSystem.EmitParams{
+                 position=contact.point+contact.normal*.07f,
+                 velocity=contact.normal*Random.Range(1,4f)+Vector3.up*Random.Range(.35f,2.9f)+tangent*.12f,
+                 startColor=k%2==0?new Color(.15f,.14f,.13f,.84f):new Color(.62f,.64f,.66f,.78f),
+                 startSize=Random.Range(.035f,.093f),startLifetime=Random.Range(.2f,.64f)
+             };
+             fragments.Emit(chip,1);
+         }
+     }
      float energy = Mathf.Clamp01((slide - 4) / 42 + strike / 13);
      if (energy < .075f) return;
      hitTime = Time.time + Random.Range(.022f,.055f);
@@ -103,7 +121,11 @@ public sealed class R33Effects:MonoBehaviour
              startSize = Random.Range(.012f,.036f),
              startLifetime = Random.Range(.09f,.38f) * (.6f + .5f * energy)
          };
-         sparks.Emit(particle,1);
+         if(bank){
+             particle.startColor=new Color(.86f,.92f,1,.58f);
+             particle.startSize=Random.Range(.1f,.33f);particle.startLifetime=.42f;
+             powder.Emit(particle,1);
+         }else sparks.Emit(particle,1);
      }
  }
 }

@@ -28,8 +28,8 @@ Shader "Ridge/Verge Motion"
    {
        float2 uv=GetNormalizedScreenSpaceUV(i.position);
        float2 offset=uv-float2(.5,.49);
-       float side=smoothstep(.145,.46,abs(offset.x));
-       float exposure=_PassShutter*side*saturate(14/max(i.depth,1));
+       float side=smoothstep(.18,.47,abs(offset.x))*smoothstep(.09,.25,uv.y);
+       float exposure=_PassShutter*side*saturate(17/max(i.depth,1));
        clip(exposure-.015);
        float2 delta=offset*exposure*.058;
        half3 color=0;

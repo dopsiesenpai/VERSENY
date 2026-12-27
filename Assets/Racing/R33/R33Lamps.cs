@@ -3,6 +3,9 @@ using UnityEngine;
 
 public sealed class R33Lamps
 {
+    internal static bool IsLowBeam(Light light) =>
+        light.name.EndsWith("low beam", System.StringComparison.Ordinal);
+
     readonly List<Renderer> rings = new(), cores = new(), reverse = new();
     readonly MaterialPropertyBlock block = new();
     static readonly int Emission = Shader.PropertyToID("_EmissionColor");
@@ -68,19 +71,22 @@ public sealed class R33Lamps
                 Halo(car.transform,rearGlow,new Vector3(side*.662f,.788f,-2.36f),Vector2.one*.69f,false);
             }
         }
+        var beamCookie = Resources.Load<Texture2D>("R33LowBeamCookie");
         foreach (var l in car.GetComponentsInChildren<Light>())
         {
-            if (l.name.EndsWith("low beam"))
+            if (IsLowBeam(l))
             {
                 float side = Mathf.Sign(l.transform.localPosition.x);
                 l.transform.localPosition = ageraRings
                     ? new Vector3(side*.715f,.58f,1.99f)
                     : new Vector3(side*.57f,.7f,2.39f);
-                l.transform.localRotation = Quaternion.Euler(4.5f,side*2,0);
-                l.color = new Color(.82f,.91f,1);
+                l.transform.localRotation = Quaternion.Euler(beamCookie ? .35f : 3f,side*2,0);
+                l.color = new Color(1f,.94f,.84f);
                 l.spotAngle = 59;
                 l.innerSpotAngle = 25;
-                l.intensity = 285;
+                // The cookie puts the stronger part of the beam farther down the road.
+                l.cookie = beamCookie;
+                l.intensity = beamCookie ? 1150f : 235f;
                 l.enabled = true;
             }
             else if (!car.ai && l.name == "Moon bounce")
@@ -91,11 +97,10 @@ public sealed class R33Lamps
         }
         if (!car.ai)
         {
-            if (!ageraRings)
             {
                 spill = new GameObject("Rear lamp wash").AddComponent<Light>();
                 spill.transform.SetParent(car.transform,false);
-                spill.transform.localPosition = new Vector3(0,.72f,-2.4f);
+                spill.transform.localPosition = new Vector3(0,ageraRings?.68f:.72f,-2.4f);
                 spill.transform.localRotation = Quaternion.Euler(34,180,0);
                 spill.type = LightType.Spot;
                 spill.spotAngle = 125;
@@ -128,6 +133,10 @@ public sealed class R33Lamps
         {
             block.SetColor("_BaseColor", braking ? new Color(3.2f,.025f,.012f) : new Color(.93f,.009f,.005f));
             ageraRings.SetPropertyBlock(block);
+            if(spill){
+                spill.color=backing?new Color(.86f,.92f,1):new Color(1,.012f,.004f);
+                spill.intensity=backing?2.6f:braking?1.7f:.12f;
+            }
             return;
         }
         rearGlow.SetColor("_Glow",braking ? new Color(.56f,.006f,.002f) : new Color(.34f,.002f,.001f));

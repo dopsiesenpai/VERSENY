@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 public sealed class MainMenuController : MonoBehaviour
 {
-    [SerializeField] private string gameTitle = "MIDNIGHT RIDGE";
+    [SerializeField] private string gameTitle = "VERSENY";
     [SerializeField] private TMP_Text title;
     [SerializeField] private Canvas canvas;
     [SerializeField] private CanvasGroup landing;
@@ -37,6 +37,12 @@ public sealed class MainMenuController : MonoBehaviour
     private void Awake()
     {
         title.text = gameTitle;
+        EnableMultiplayer();
+        if (GameConfig.Online && OnlineSessionController.Instance && OnlineSessionController.Instance.Visible)
+        {
+            canvas.enabled = false;
+            loading = true;
+        }
         SetVisible(landing, true);
         SetVisible(modes, false);
         SetVisible(difficulty, false);
@@ -45,7 +51,52 @@ public sealed class MainMenuController : MonoBehaviour
         Cursor.visible = true;
     }
 
-    private void Start() => Select(enterButton);
+    private void Start() { if (!loading) Select(enterButton); }
+
+    private void EnableMultiplayer()
+    {
+        // Reuse the existing mode row and its hover styling.
+        var multiplayer = modes.transform.Find("Multiplayer").GetComponent<Button>();
+        multiplayer.interactable = true;
+        multiplayer.targetGraphic.raycastTarget = true;
+        multiplayer.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+        var label = multiplayer.GetComponentInChildren<TMP_Text>(true);
+        label.color = vsAiButton.GetComponentInChildren<TMP_Text>(true).color;
+        var badge = modes.transform.Find("Coming Soon badge");
+        if (badge) badge.gameObject.SetActive(false);
+        var nav = vsAiButton.navigation;
+        if (nav.mode == Navigation.Mode.Explicit)
+        {
+            nav.selectOnDown = multiplayer;
+            vsAiButton.navigation = nav;
+        }
+        multiplayer.onClick.AddListener(OpenOnline);
+    }
+
+    public void OpenOnline()
+    {
+        if (garageOpen || loading) return;
+        if (transition != null) StopCoroutine(transition);
+        PlayClick();
+        canvas.enabled = false;
+        loading = true;
+        EventSystem.current?.SetSelectedGameObject(null);
+        OnlineSessionController.Open();
+    }
+
+    internal void CloseOnline(bool disconnected)
+    {
+        loading = false;
+        status.text = disconnected ? "Room disconnected" : "";
+        canvas.enabled = true;
+        screen = Screen.Modes;
+        SetVisible(landing, false);
+        SetVisible(modes, true);
+        SetVisible(difficulty, false);
+        SetVisible(controls, false);
+        Select(modes.transform.Find("Multiplayer").GetComponent<Button>());
+    }
+
 
     private void Update()
     {
@@ -58,7 +109,8 @@ public sealed class MainMenuController : MonoBehaviour
             return;
         }
 
-        if (!loading && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+        if (!loading && (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+            Gamepad.current?.buttonEast.wasPressedThisFrame == true))
         {
             if (screen == Screen.Controls) CloseControls();
             else if (screen == Screen.Difficulty) BackToModes();
@@ -134,7 +186,7 @@ public sealed class MainMenuController : MonoBehaviour
     {
         CanvasGroup[] panels = { landing, modes, difficulty, controls };
         float[] starts = { landing.alpha, modes.alpha, difficulty.alpha, controls.alpha };
-        bool[] visible = { screen == Screen.Landing, screen is Screen.Modes or Screen.Difficulty,
+        bool[] visible = { screen == Screen.Landing, screen == Screen.Modes,
             screen == Screen.Difficulty, screen == Screen.Controls };
         EventSystem.current?.SetSelectedGameObject(null);
         for (int i = 0; i < panels.Length; i++)
@@ -148,8 +200,8 @@ public sealed class MainMenuController : MonoBehaviour
         {
             for (int i = 0; i < panels.Length; i++)
             {
-                float progress = Mathf.Clamp01((elapsed - (visible[i] ? 0.035f : 0f)) /
-                    (duration - (visible[i] ? 0.035f : 0f)));
+                float progress = Mathf.Clamp01((elapsed - (visible[i] ? 0.12f : 0f)) /
+                    (visible[i] ? duration-.12f : .12f));
                 float ease = 1f - Mathf.Pow(1f - progress, 3f);
                 float alpha = Mathf.Lerp(starts[i], visible[i] ? 1f : 0f, ease);
                 SetPose(panels[i], alpha);

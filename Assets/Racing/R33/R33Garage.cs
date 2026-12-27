@@ -58,6 +58,16 @@ public partial class R33Garage : MonoBehaviour
         }
         var slots = body.sharedMaterials;
         paint = slots[0] = Instance(slots[0]);
+        // Keep the garage's saved finish and imported shared materials untouched.
+        for(int i=1;i<slots.Length;i++){
+            var source=slots[i];
+            if(!source || !source.HasProperty("_Smoothness"))continue;
+            bool woven=source.name.StartsWith("Carbon"), glass=source.name.Contains("Window");
+            if(!woven && !glass)continue;
+            slots[i]=Instance(source);
+            slots[i].SetFloat("_Smoothness",woven?.58f:.93f);
+            slots[i].SetFloat("_Metallic",woven?.11f:.04f);
+        }
         body.sharedMaterials = slots;
         body.GetComponent<MeshFilter>().sharedMesh = Resources.Load<Mesh>("AgeraShell");
         void Panel(string part, params Material[] materials)
@@ -79,7 +89,11 @@ public partial class R33Garage : MonoBehaviour
             var wheel = drive.spins[i].GetComponentsInChildren<MeshRenderer>()
                 .First(r => r.enabled && r.name.StartsWith("Agera "));
             var materials = wheel.sharedMaterials;
-            if (!rims) rims = Instance(materials[1]);
+            if (!rims) {
+                rims = Instance(materials[1]);
+                rims.SetFloat("_Smoothness",.72f);
+                rims.SetFloat("_Metallic",.86f);
+            }
             materials[1] = rims;
             wheel.sharedMaterials = materials;
             var caliper = drive.hubs[i].GetComponentsInChildren<MeshRenderer>(true)
@@ -162,6 +176,7 @@ public partial class R33Garage : MonoBehaviour
 
     internal bool TryOpen()
     {
+        if (GameConfig.Online) return false;
         if (open || Time.timeScale <= 0 || !body) return false;
         var camera = Camera.main;
         if (!camera) return false;

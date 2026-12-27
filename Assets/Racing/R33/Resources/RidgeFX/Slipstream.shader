@@ -12,6 +12,7 @@ Shader "Ridge/Air drag"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    float _AirSpeed;
    float _Travel;
+   float4 _Nitro;
    struct Output { float4 position:SV_POSITION; };
    Output Vert(float4 vertex:POSITION)
    {
@@ -33,7 +34,10 @@ Shader "Ridge/Air drag"
        float width=abs(frac(lane)-.5+curl);
        float streak=exp(-width*width*510)*smoothstep(.06,.32,phase)*(1-smoothstep(.32,.49,phase));
        float strength=side*_AirSpeed*streak*step(.61,seed)*(.0015+.005*seed);
-       return half4(.59,.72,.83,strength);
+       strength += side * streak * step(.36,seed) * _Nitro.x * (.048 + .094 * seed);
+       strength += side * (_Nitro.z * (.12 + streak * .44) + _Nitro.w * streak * .24);
+       half3 tint = lerp(half3(.24,.79,1),half3(.85,.42,1),_Nitro.y);
+       return half4(lerp(half3(.59,.72,.83),lerp(tint,half3(1,1,1),_Nitro.z),_Nitro.x),strength);
    }
    ENDHLSL
   }

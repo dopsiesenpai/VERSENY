@@ -50,10 +50,19 @@ public sealed class RidgeForest : MonoBehaviour
                 int j=i*8;
                 Vector3 a=root.transform.TransformPoint(vertices[j]);
                 Vector3 b=root.transform.TransformPoint(vertices[j+1]);
-                float height=Vector3.Distance(b,root.transform.TransformPoint(vertices[j+2]));
-                float width=Vector3.Distance(a,b);
-                bases[i]=(a+b)*.5f;
-                rotations[i]=Quaternion.LookRotation(Vector3.Cross(b-a,Vector3.up));
+                // Imported cards may have either vertical or horizontal edges first.
+                Vector3 c=root.transform.TransformPoint(vertices[j+2]);
+                Vector3 d=root.transform.TransformPoint(vertices[j+3]);
+                Vector3 across=Vector3.ProjectOnPlane(b-a,Vector3.up);
+                Vector3 other=Vector3.ProjectOnPlane(d-a,Vector3.up);
+                if(other.sqrMagnitude>across.sqrMagnitude)across=other;
+                float bottom=Mathf.Min(Mathf.Min(a.y,b.y),Mathf.Min(c.y,d.y));
+                float height=Mathf.Max(Mathf.Max(a.y,b.y),Mathf.Max(c.y,d.y))-bottom;
+                float width=across.magnitude;
+                var center=(a+b+c+d)*.25f;
+                center.y=bottom-Mathf.Min(.12f,height*.014f);
+                bases[i]=center;
+                rotations[i]=width>.001f?Quaternion.LookRotation(Vector3.Cross(across,Vector3.up)):Quaternion.identity;
                 float spread=width/crown.mesh.bounds.size.x;
                 scales[i]=new Vector3(spread,height/crown.mesh.bounds.max.y,spread);
                 cardScales[i]=new Vector3(width,height,width);

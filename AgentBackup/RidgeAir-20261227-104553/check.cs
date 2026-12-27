@@ -1,0 +1,1 @@
+var cam=Camera.main; var mist=cam.GetComponent<RidgeMist>();var so=new SerializedObject(mist);return (so.FindProperty("moteCount").intValue, cam.transform.position, cam.nearClipPlane, RenderSettings.skybox.name,Resources.GetBuiltinResource<Mesh>("Quad.fbx").bounds.size,Application.isPlaying);

@@ -26,25 +26,28 @@ public sealed class MenuButtonFeedback : MonoBehaviour, IPointerEnterHandler, IP
     private void Update()
     {
         bool interactable = button.IsInteractable();
-        glow = interactable && hovered
+        glow = interactable && (hovered||selected)
             ? Mathf.MoveTowards(glow, 1f, Time.unscaledDeltaTime * 8f)
             : 0f;
         float emphasis = Mathf.Max(glow, interactable && selected ? 0.5f : 0f);
         transform.localScale = Vector3.one * (1f + emphasis * 0.018f);
-        highlight.alpha = glow * 0.8f;
+        if(highlight) highlight.alpha = glow * 0.8f;
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
         hovered = true;
+        if (button.IsInteractable()) EventSystem.current?.SetSelectedGameObject(gameObject);
         if (button.IsInteractable()) menu.PlayHover();
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
         hovered = false;
+        if (EventSystem.current && EventSystem.current.currentSelectedGameObject == gameObject)
+            EventSystem.current.SetSelectedGameObject(null);
         glow = 0f;
-        highlight.alpha = 0f;
+        if(highlight) highlight.alpha = 0f;
     }
 
     public void OnSelect(BaseEventData eventData)

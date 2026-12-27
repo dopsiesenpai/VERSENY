@@ -48,7 +48,7 @@ Shader "Hidden/Ridge/GlossySSR"
                         float confidence=saturate(min(edge.x,edge.y)*12)*smoothstep(_MinimumSmoothness,_MinimumSmoothness+.14,surface.a);
                         half3 hit=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,p,0).rgb;
                         float fresnel=.25+.75*pow(1-saturate(facing),4);
-                        float weight=confidence*_Strength*fresnel*saturate(dot(hit,half3(.22,.7,.08))*50);
+                        float weight=smoothstep(.28,1.3,travel)*(1-smoothstep(52,75,distance(origin,_WorldSpaceCameraPos)))*confidence*_Strength*fresnel*saturate(dot(hit,half3(.22,.7,.08))*50);
                         base.rgb=lerp(base.rgb,min(hit,6),weight);
                         break;
                     }

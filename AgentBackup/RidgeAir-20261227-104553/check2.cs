@@ -1,0 +1,1 @@
+var cam=Camera.main;var mist=cam.GetComponent<RidgeMist>(); var sky=(Material)typeof(RidgeMist).GetField("sky",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(mist);return (RenderSettings.skybox==sky,sky.GetFloat("_EveningClouds"),cam.isActiveAndEnabled,cam.name);
