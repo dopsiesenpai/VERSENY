@@ -1,1 +1,0 @@
-var cam=Camera.main;var race=cam.GetComponent<R33Race>();var car=race.car;var route=car.route.Center;var f=(route[2]-route[0]).normalized;car.rb.isKinematic=false;car.Respawn(0);car.rb.isKinematic=true;cam.transform.SetPositionAndRotation(route[0]-f*6+Vector3.up*2.8f,Quaternion.LookRotation(f+Vector3.down*.15f));return cam.transform.position;

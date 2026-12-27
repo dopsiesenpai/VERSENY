@@ -1,6 +1,0 @@
-side=-1 normal=2 impact=0.00 pan=0.00 strikes=0 penalty=0 torqueDip=0.00 scrapeSteps=0 speed=84.4
-side=-1 normal=14 impact=1.00 pan=-1.00 strikes=1 penalty=4.021219 torqueDip=0.93 scrapeSteps=24 speed=50.1
-side=1 normal=2 impact=0.00 pan=0.00 strikes=0 penalty=0 torqueDip=0.00 scrapeSteps=0 speed=84.4
-side=1 normal=14 impact=1.00 pan=1.00 strikes=1 penalty=4.021211 torqueDip=0.93 scrapeSteps=24 speed=50.1
-straight front=0.000 rear=0.000
-slip front=0.205 rear=0.385 pitches=1.33/0.95 playing=True/True

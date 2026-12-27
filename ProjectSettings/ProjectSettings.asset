@@ -908,14 +908,14 @@ PlayerSettings:
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
   windowsCopyVCRuntime: 1
-  metroPackageName: My project (1)
+  metroPackageName: VERSENY
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: My project (1)
+  metroApplicationDescription: VERSENY
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0
@@ -989,7 +989,7 @@ PlayerSettings:
   cloudProjectId: 7a73ba95-7f64-41be-b51e-fd5cc7313930
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: My project (1)
+  projectName: VERSENY
   organizationId: sshreshtha699
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0

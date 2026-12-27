@@ -1,1 +1,0 @@
-if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "R33Ridge") {var operation=UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("R33Ridge"); await Wait.Until(()=>operation.isDone);} return "R33Ridge";

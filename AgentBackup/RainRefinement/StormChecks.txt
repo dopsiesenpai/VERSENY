@@ -1,9 +1,0 @@
-..\..\before.log:BENCH frames 233 first 90.4127 median 12.2995 p95 18.1447 max 90.4127
-..\..\before.log:BENCH peak 1
-..\..\before.log:BENCH recovery 0
-..\..\merged.log:BENCH frames 343 first 26.5358 median 8.206399 p95 13.1099 max 26.5358
-..\..\merged.log:BENCH peak 1
-..\..\merged.log:BENCH recovery 0
-..\..\merged.log:BENCH at finish 1
-..\..\merged.log:BENCH past finish 1
-..\..\merged.log:BENCH restart 0

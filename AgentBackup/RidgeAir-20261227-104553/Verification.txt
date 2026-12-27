@@ -1,2 +1,0 @@
-Verified in Unity 6000.7.1f1, URP 17.7.0, DX12. Race camera and isolated 512x512 particle render checked. Both shaders reported no compiler messages. A diagnostic GetFloat on an undeclared material property logged one error. After adding explicit shader properties, the same check passed. No standalone build or performance benchmark.
-Unity CLI and Pipeline references consulted include integration-advanced.md, scripts.md, editor-lifecycle-and-observability.md, build-and-compilation.md, capture.md and runtime.md.

@@ -1,1 +1,0 @@
-var c=Camera.main;return (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, c?.GetComponent<R33Race>()!=null, RidgeSnow.Active!=null, RenderSettings.skybox.GetVector("_RidgeMoonDirection"));
