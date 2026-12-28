@@ -1,6 +1,6 @@
 # VERSENY
 
-VERSENY is a Unity racing game set on Midnight Ridge, a mountain course with changing weather and road grip. Run a solo time trial, race an AI opponent, or host a private race for up to four players. The garage lets you tune the car and save your setup.
+VERSENY is a Unity racing game, a mountain course with changing weather and road grip. Run a solo time trial, race an AI opponent, or host a private race for up to four players. The garage lets you tune the car and save your setup.
 
 ## Run locally
 
